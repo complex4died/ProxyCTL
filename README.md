@@ -215,14 +215,28 @@ proxyctl off
 ### 验证透明代理
 
 ```bash
+# 1. 基础网络：局域网 ICMP 与国内站点应正常
+ping -c 3 192.168.1.100
+curl --noproxy '*' -m 15 -sS -o /dev/null -w 'baidu %{http_code}\n' https://www.baidu.com
+
+# 2. 开启代理
 proxyctl on 5
+
+# 3. 国外站点此时应可访问，Docker Registry 返回 401 属正常
+curl --noproxy '*' -m 15 -sS -o /dev/null -w 'google %{http_code}\n' https://www.google.com
 curl --noproxy '*' -I --max-time 15 https://registry-1.docker.io/v2/
+
+# 4. 查看状态并关闭
 proxyctl status
 ip addr show proxy-tun
 proxyctl off
 ```
 
+判断标准：开启代理前 `www.baidu.com` 正常、`www.google.com` 超时；开启后两者都应返回状态码。只测一个站点无法区分"代理生效"和"网络本来就不通"。
+
 `--noproxy '*'` 用于绕过 curl 自身的显式代理配置。服务处于 `active` 状态并不代表上游网络一定可用，仍需实际测试网络请求。
+
+不要用 `ping www.google.com` 判断代理是否生效：SOCKS5 只承载 TCP/UDP，不转发 ICMP，开启代理后该命令必然超时。
 
 ## 更换代理宿主机
 

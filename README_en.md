@@ -216,14 +216,28 @@ If a task exceeds the configured duration, the proxy still shuts down automatica
 ### Verify Transparent Proxying
 
 ```bash
+# 1. Baseline: LAN ICMP and a domestic site should work
+ping -c 3 192.168.1.100
+curl --noproxy '*' -m 15 -sS -o /dev/null -w 'baidu %{http_code}\n' https://www.baidu.com
+
+# 2. Enable the proxy
 proxyctl on 5
+
+# 3. Foreign sites should now respond; a 401 from Docker Registry is expected
+curl --noproxy '*' -m 15 -sS -o /dev/null -w 'google %{http_code}\n' https://www.google.com
 curl --noproxy '*' -I --max-time 15 https://registry-1.docker.io/v2/
+
+# 4. Inspect status and shut down
 proxyctl status
 ip addr show proxy-tun
 proxyctl off
 ```
 
-The `--noproxy '*'` option bypasses curl's explicit proxy configuration. An `active` service status does not guarantee upstream connectivity; an actual network request is still required to verify connectivity.
+Expected result: before enabling, `www.baidu.com` responds while `www.google.com` times out; after enabling, both return an HTTP status code. Testing a single site cannot distinguish "the proxy works" from "the network was already broken".
+
+The `--noproxy '*'` option bypasses curl's explicit proxy configuration. An `active` service status does not guarantee upstream connectivity; an actual network request is still required.
+
+Do not use `ping www.google.com` to judge whether the proxy works: SOCKS5 carries only TCP and UDP, so ICMP is not forwarded and the command always times out while the proxy is enabled.
 
 ## Changing the Upstream Proxy Host
 
