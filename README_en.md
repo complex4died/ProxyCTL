@@ -51,7 +51,7 @@ The shutdown timer is dynamically generated at `/run/systemd/system/proxy-temp-o
 
 - Linux (originally used on Ubuntu 24.04).
 - Bash, systemd, and sudo when running as a non-root user.
-- An installed version of sing-box compatible with the TUN, DNS, and routing syntax used in the configuration template.
+- sing-box 1.10 or newer. The `auto_redirect` option in the template depends on nftables, and older versions fail to start.
 - An accessible SOCKS5 upstream proxy on the local network.
 - Permissions to modify system network settings and manage systemd services.
 
@@ -70,7 +70,53 @@ If git is unavailable, use **Code → Download ZIP** on the repository page and 
 
 Run the following commands from the project root directory. For the initial deployment, keep access to a server console or another working management channel.
 
-### 2. Verify the Upstream Proxy
+### 2. Install sing-box
+
+Ubuntu / Debian via the official APT repository:
+
+```bash
+sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL https://sing-box.app/gpg.key -o /etc/apt/keyrings/sagernet.asc
+sudo chmod a+r /etc/apt/keyrings/sagernet.asc
+echo 'Types: deb
+URIs: https://deb.sagernet.org/
+Suites: *
+Components: *
+Enabled: yes
+Signed-By: /etc/apt/keyrings/sagernet.asc' | sudo tee /etc/apt/sources.list.d/sagernet.sources
+sudo apt-get update
+sudo apt-get install sing-box
+```
+
+RHEL / Fedora (DNF 5) via the official repository:
+
+```bash
+sudo dnf config-manager addrepo --from-repofile=https://sing-box.app/sing-box.repo
+sudo dnf install sing-box
+```
+
+DNF 4 requires `dnf-plugins-core` first, and the first command becomes `sudo dnf config-manager --add-repo https://sing-box.app/sing-box.repo`.
+
+Other distributions can use the official script to install the latest release:
+
+```bash
+curl -fsSL https://sing-box.app/install.sh | sh
+```
+
+Confirm the version after installation; 1.10 or newer is required:
+
+```bash
+command -v sing-box
+sing-box version
+```
+
+The package also ships a `sing-box.service` that this tool does not use. If it is running, it competes with `proxy-temp.service` for the TUN device and port 53, so stop it first:
+
+```bash
+sudo systemctl disable --now sing-box
+```
+
+### 3. Verify the Upstream Proxy
 
 Enable LAN sharing on the proxy host and ensure its firewall allows trusted devices to connect to the proxy port.
 
@@ -85,7 +131,7 @@ curl -Iv --max-time 15 \
 
 A `401 Unauthorized` response from Docker Registry generally indicates that the request reached the server but has not been authenticated.
 
-### 3. Install Project Files
+### 4. Install Project Files
 
 Back up any existing configuration files or scripts at the destination paths first. The following commands overwrite files with matching names.
 
@@ -97,7 +143,7 @@ sudo install -m 644 systemd/proxy-temp.service /etc/systemd/system/
 sudo install -m 644 systemd/proxy-temp-off.service /etc/systemd/system/
 ```
 
-### 4. Configure sing-box
+### 5. Configure sing-box
 
 ```bash
 sudo nano /etc/sing-box/proxy-temp.json
@@ -118,7 +164,7 @@ Verify that usable physical network routes exist for the upstream proxy and mana
 
 Keep the `ip_cidr` entries in `route_exclude_address` and `route.rules` in sync: the former decides which traffic never enters the TUN, the latter keeps matching traffic direct once it does. Updating only one of them silently routes part of the traffic through the proxy.
 
-### 5. Validate Configuration and Load Services
+### 6. Validate Configuration and Load Services
 
 ```bash
 command -v sing-box

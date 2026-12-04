@@ -50,7 +50,7 @@ Linux Server
 
 - Linux，原始使用环境为 Ubuntu 24.04。
 - Bash、systemd、sudo（非 root 用户执行时）。
-- 已安装 sing-box，且版本支持模板中的 TUN、DNS 和路由配置语法。
+- sing-box 1.10 或更高版本。模板中的 `auto_redirect` 依赖 nftables，低版本会直接启动失败。
 - 可访问的局域网 SOCKS5 上游代理。
 - 具有修改系统网络配置和管理 systemd 服务的权限。
 
@@ -69,7 +69,53 @@ cd ProxyCTL
 
 以下命令均在项目根目录执行。首次部署建议保留服务器控制台或其他可用的管理入口。
 
-### 2. 确认上游代理
+### 2. 安装 sing-box
+
+Ubuntu / Debian 使用官方 APT 源：
+
+```bash
+sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL https://sing-box.app/gpg.key -o /etc/apt/keyrings/sagernet.asc
+sudo chmod a+r /etc/apt/keyrings/sagernet.asc
+echo 'Types: deb
+URIs: https://deb.sagernet.org/
+Suites: *
+Components: *
+Enabled: yes
+Signed-By: /etc/apt/keyrings/sagernet.asc' | sudo tee /etc/apt/sources.list.d/sagernet.sources
+sudo apt-get update
+sudo apt-get install sing-box
+```
+
+RHEL / Fedora（DNF 5）使用官方源：
+
+```bash
+sudo dnf config-manager addrepo --from-repofile=https://sing-box.app/sing-box.repo
+sudo dnf install sing-box
+```
+
+DNF 4 需先安装 `dnf-plugins-core`，并把第一条命令改为 `sudo dnf config-manager --add-repo https://sing-box.app/sing-box.repo`。
+
+其他发行版可直接用官方脚本安装最新版：
+
+```bash
+curl -fsSL https://sing-box.app/install.sh | sh
+```
+
+安装完成后确认版本，需为 1.10 或更高：
+
+```bash
+command -v sing-box
+sing-box version
+```
+
+包管理器安装会附带一个 `sing-box.service`，本工具不使用它。若该服务正在运行，会和 `proxy-temp.service` 争抢 TUN 设备与 53 端口，请先停止：
+
+```bash
+sudo systemctl disable --now sing-box
+```
+
+### 3. 确认上游代理
 
 在代理宿主机上启用局域网共享，并确保防火墙允许可信设备连接代理端口。
 
@@ -84,7 +130,7 @@ curl -Iv --max-time 15 \
 
 Docker Registry 返回 `401 Unauthorized` 通常表示网络请求已到达服务端，但尚未认证。
 
-### 3. 安装项目文件
+### 4. 安装项目文件
 
 如果目标路径已存在配置或脚本，请先备份，以下命令会覆盖同名文件。
 
@@ -96,7 +142,7 @@ sudo install -m 644 systemd/proxy-temp.service /etc/systemd/system/
 sudo install -m 644 systemd/proxy-temp-off.service /etc/systemd/system/
 ```
 
-### 4. 修改 sing-box 配置
+### 5. 修改 sing-box 配置
 
 ```bash
 sudo nano /etc/sing-box/proxy-temp.json
@@ -117,7 +163,7 @@ sudo nano /etc/sing-box/proxy-temp.json
 
 `route_exclude_address` 与 `route.rules` 中的 `ip_cidr` 需要保持一致：前者决定哪些流量不进入 TUN，后者保证已进入 TUN 的匹配流量仍然直连。只改一处会让部分流量悄悄走代理。
 
-### 5. 验证并加载服务
+### 6. 验证并加载服务
 
 ```bash
 command -v sing-box
