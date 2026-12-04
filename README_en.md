@@ -227,4 +227,5 @@ After stopping the proxy, inspect the service status and TUN interface. Do not f
 ## Contributors
 
 - [complex4died](https://github.com/complex4died) — design, implementation, and documentation
+- OpenAI Codex — initial implementation
 - TraeCode AI assistant (DeepSeek-V4.1-Flash) — code review, configuration sanitization, and open-source release
