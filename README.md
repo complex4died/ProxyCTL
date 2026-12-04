@@ -222,3 +222,8 @@ sudo systemctl stop proxy-temp-off.timer
 - [sing-box TUN](https://sing-box.sagernet.org/configuration/inbound/tun/)
 - [sing-box Routing](https://sing-box.sagernet.org/configuration/route/)
 - [systemd](https://www.freedesktop.org/software/systemd/man/)
+
+## 贡献者
+
+- [complex4died](https://github.com/complex4died) — 设计、实现与文档
+- TraeCode AI 助手（DeepSeek-V4.1-Flash）— 代码审核、配置脱敏与开源发布

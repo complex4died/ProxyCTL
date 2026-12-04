@@ -223,3 +223,8 @@ After stopping the proxy, inspect the service status and TUN interface. Do not f
 - [sing-box TUN](https://sing-box.sagernet.org/configuration/inbound/tun/)
 - [sing-box Routing](https://sing-box.sagernet.org/configuration/route/)
 - [systemd](https://www.freedesktop.org/software/systemd/man/)
+
+## Contributors
+
+- [complex4died](https://github.com/complex4died) — design, implementation, and documentation
+- TraeCode AI assistant (DeepSeek-V4.1-Flash) — code review, configuration sanitization, and open-source release
