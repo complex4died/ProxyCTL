@@ -59,9 +59,18 @@ For sing-box installation, refer to the [official installation guide](https://si
 
 ## Installation and Configuration
 
+### 1. Get the Project Files
+
+```bash
+git clone https://github.com/complex4died/ProxyCTL.git
+cd ProxyCTL
+```
+
+If git is unavailable, use **Code → Download ZIP** on the repository page and enter the extracted directory.
+
 Run the following commands from the project root directory. For the initial deployment, keep access to a server console or another working management channel.
 
-### 1. Verify the Upstream Proxy
+### 2. Verify the Upstream Proxy
 
 Enable LAN sharing on the proxy host and ensure its firewall allows trusted devices to connect to the proxy port.
 
@@ -76,7 +85,7 @@ curl -Iv --max-time 15 \
 
 A `401 Unauthorized` response from Docker Registry generally indicates that the request reached the server but has not been authenticated.
 
-### 2. Install Project Files
+### 3. Install Project Files
 
 Back up any existing configuration files or scripts at the destination paths first. The following commands overwrite files with matching names.
 
@@ -88,7 +97,7 @@ sudo install -m 644 systemd/proxy-temp.service /etc/systemd/system/
 sudo install -m 644 systemd/proxy-temp-off.service /etc/systemd/system/
 ```
 
-### 3. Configure sing-box
+### 4. Configure sing-box
 
 ```bash
 sudo nano /etc/sing-box/proxy-temp.json
@@ -107,7 +116,7 @@ Adjust the following settings to match your network environment:
 
 Verify that usable physical network routes exist for the upstream proxy and management networks. Do not blindly copy the example subnets.
 
-### 4. Validate Configuration and Load Services
+### 5. Validate Configuration and Load Services
 
 ```bash
 command -v sing-box

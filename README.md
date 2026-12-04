@@ -58,9 +58,18 @@ sing-box 安装参考：[官方安装文档](https://sing-box.sagernet.org/insta
 
 ## 安装与配置
 
+### 1. 获取项目文件
+
+```bash
+git clone https://github.com/complex4died/ProxyCTL.git
+cd ProxyCTL
+```
+
+无法使用 git 时，可在仓库页面选择 **Code → Download ZIP**，解压后进入该目录。
+
 以下命令均在项目根目录执行。首次部署建议保留服务器控制台或其他可用的管理入口。
 
-### 1. 确认上游代理
+### 2. 确认上游代理
 
 在代理宿主机上启用局域网共享，并确保防火墙允许可信设备连接代理端口。
 
@@ -75,7 +84,7 @@ curl -Iv --max-time 15 \
 
 Docker Registry 返回 `401 Unauthorized` 通常表示网络请求已到达服务端，但尚未认证。
 
-### 2. 安装项目文件
+### 3. 安装项目文件
 
 如果目标路径已存在配置或脚本，请先备份，以下命令会覆盖同名文件。
 
@@ -87,7 +96,7 @@ sudo install -m 644 systemd/proxy-temp.service /etc/systemd/system/
 sudo install -m 644 systemd/proxy-temp-off.service /etc/systemd/system/
 ```
 
-### 3. 修改 sing-box 配置
+### 4. 修改 sing-box 配置
 
 ```bash
 sudo nano /etc/sing-box/proxy-temp.json
@@ -106,7 +115,7 @@ sudo nano /etc/sing-box/proxy-temp.json
 
 确认上游代理及管理网段存在可用的物理网络路由，不要直接照搬示例网段。
 
-### 4. 验证并加载服务
+### 5. 验证并加载服务
 
 ```bash
 command -v sing-box
