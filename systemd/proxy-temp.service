@@ -1,0 +1,10 @@
+[Unit]
+Description=Temporary sing-box TUN Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/sing-box run -c /etc/sing-box/proxy-temp.json
+Restart=no
+TimeoutStopSec=10

@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SERVICE="proxy-temp.service"
+TIMER="proxy-temp-off.timer"
+TIMER_FILE="/run/systemd/system/$TIMER"
+CONFIG="/etc/sing-box/proxy-temp.json"
+
+if [[ $EUID -ne 0 ]]; then
+    exec sudo "$0" "$@"
+fi
+
+case "${1:-}" in
+    on)
+        MINUTES="${2:-5}"
+
+        if ! [[ "$MINUTES" =~ ^[0-9]+$ ]] ||
+           (( ${#MINUTES} > 4 )); then
+            echo "Invalid duration"
+            exit 1
+        fi
+
+        MINUTES=$((10#$MINUTES))
+
+        if (( MINUTES < 1 || MINUTES > 1440 )); then
+            echo "Duration must be 1-1440 minutes"
+            exit 1
+        fi
+
+        sing-box check -c "$CONFIG"
+
+        systemctl stop "$TIMER" 2>/dev/null || true
+        systemctl stop "$SERVICE" 2>/dev/null || true
+
+        mkdir -p /run/systemd/system
+
+        cat > "$TIMER_FILE" <<TIMER_EOF
+[Unit]
+Description=Automatically stop temporary proxy
+
+[Timer]
+OnActiveSec=${MINUTES}min
+AccuracySec=1s
+Unit=proxy-temp-off.service
+TIMER_EOF
+
+        systemctl daemon-reload
+
+        # Start the automatic shutdown timer first.
+        systemctl start "$TIMER"
+
+        if ! systemctl start "$SERVICE"; then
+            systemctl stop "$TIMER" || true
+            echo "Failed to start proxy"
+            exit 1
+        fi
+
+        sleep 2
+
+        if ! systemctl is-active --quiet "$SERVICE"; then
+            systemctl stop "$TIMER" || true
+            echo "Proxy exited unexpectedly"
+            journalctl -u "$SERVICE" -n 20 --no-pager
+            exit 1
+        fi
+
+        echo "Proxy ON (${MINUTES} minutes)"
+        systemctl list-timers "$TIMER" --all --no-pager
+        ;;
+
+    off)
+        systemctl stop "$TIMER" 2>/dev/null || true
+        systemctl stop "$SERVICE" 2>/dev/null || true
+        echo "Proxy OFF"
+        ;;
+
+    status)
+        if systemctl is-active --quiet "$SERVICE"; then
+            echo "Proxy: ON"
+        else
+            echo "Proxy: OFF"
+        fi
+
+        echo ""
+        systemctl list-timers "$TIMER" --all --no-pager
+        ;;
+
+    *)
+        echo "Usage:"
+        echo "  proxyctl on [minutes]"
+        echo "  proxyctl off"
+        echo "  proxyctl status"
+        exit 1
+        ;;
+esac

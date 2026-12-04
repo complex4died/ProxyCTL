@@ -1,0 +1,8 @@
+# Local sing-box configuration with real upstream proxy addresses
+config/proxy-temp.json
+
+# Editor and OS files
+.DS_Store
+*.swp
+.idea/
+.vscode/

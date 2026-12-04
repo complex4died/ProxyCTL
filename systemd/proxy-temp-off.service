@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop temporary sing-box proxy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl stop proxy-temp.service
