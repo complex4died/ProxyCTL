@@ -45,7 +45,7 @@ The upstream proxy can be Shadowrocket on macOS or any other software providing 
 └── README_en.md
 ```
 
-The shutdown timer is dynamically generated at `/run/systemd/system/proxy-temp-off.timer` and does not require manual installation. The current implementation consists of 177 lines of code and configuration, excluding documentation.
+The shutdown timer is dynamically generated at `/run/systemd/system/proxy-temp-off.timer` and does not require manual installation.
 
 ## Requirements
 
@@ -112,9 +112,11 @@ Adjust the following settings to match your network environment:
 | `version` | SOCKS protocol version, defaults to `5` |
 | `route_exclude_address` | Networks that must remain directly accessible, including the upstream proxy and SSH management network |
 | `route.rules` | Routing rules corresponding to the actual direct-access networks |
-| TUN `address` | An address that does not overlap with Docker, VPN, physical interfaces, or other existing networks |
+| TUN `address` | An address that does not overlap with Docker, VPN, physical interfaces, or other existing networks; the default `198.18.0.1/30` comes from the benchmarking range and avoids Docker's default 172.17–172.31 pool |
 
 Verify that usable physical network routes exist for the upstream proxy and management networks. Do not blindly copy the example subnets.
+
+Keep the `ip_cidr` entries in `route_exclude_address` and `route.rules` in sync: the former decides which traffic never enters the TUN, the latter keeps matching traffic direct once it does. Updating only one of them silently routes part of the traffic through the proxy.
 
 ### 5. Validate Configuration and Load Services
 
@@ -141,6 +143,8 @@ The proxy service is not configured to start automatically at boot. There is no 
 Duration is specified in minutes, with an allowed range of 1–1440.
 
 Running `proxyctl on` again stops and restarts the proxy service and resets the timer. This may interrupt existing network connections.
+
+Before starting, `on` checks whether the current SSH client address (`SSH_CLIENT`) is covered by a direct-route range in the configuration. If it is not, the command refuses to start and reports the missing range, so the administrative session is not cut off.
 
 ### Examples
 

@@ -10,6 +10,55 @@ if [[ $EUID -ne 0 ]]; then
     exec sudo "$0" "$@"
 fi
 
+# Convert a dotted IPv4 address into an integer.
+ip_to_int() {
+    local a b c d
+    IFS=. read -r a b c d <<< "$1"
+    echo $(( (a << 24) | (b << 16) | (c << 8) | d ))
+}
+
+# Succeed when the address belongs to the CIDR range.
+ip_in_cidr() {
+    local ip_int net_int mask net prefix
+    net="${2%/*}"
+    prefix="${2#*/}"
+    [[ "$2" == */* ]] || prefix=32
+    mask=$(( (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF ))
+    ip_int=$(ip_to_int "$1")
+    net_int=$(ip_to_int "$net")
+    (( (ip_int & mask) == (net_int & mask) ))
+}
+
+# Refuse to start when the current SSH client is not covered by a direct route,
+# because the TUN would take over and drop the administrative session.
+check_ssh_route() {
+    local client_ip="${SSH_CLIENT-}"
+    client_ip="${client_ip%% *}"
+    [[ -n "$client_ip" ]] || return 0
+
+    local ranges=()
+    local range
+    while IFS= read -r range; do
+        ranges+=("$range")
+    done < <(grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?' "$CONFIG" || true)
+
+    if (( ${#ranges[@]} == 0 )); then
+        echo "No direct route ranges found in $CONFIG"
+        return 1
+    fi
+
+    for range in "${ranges[@]}"; do
+        if ip_in_cidr "$client_ip" "$range"; then
+            return 0
+        fi
+    done
+
+    echo "SSH client $client_ip is not covered by any direct route in $CONFIG"
+    echo "Enabling the proxy would drop this session."
+    echo "Add the matching CIDR to route_exclude_address and route.rules, then retry."
+    return 1
+}
+
 case "${1:-}" in
     on)
         MINUTES="${2:-5}"
@@ -26,6 +75,8 @@ case "${1:-}" in
             echo "Duration must be 1-1440 minutes"
             exit 1
         fi
+
+        check_ssh_route
 
         sing-box check -c "$CONFIG"
 

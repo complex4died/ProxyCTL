@@ -44,7 +44,7 @@ Linux Server
 └── README.md
 ```
 
-自动关闭定时器由脚本动态生成于 `/run/systemd/system/proxy-temp-off.timer`，无需手动安装。当前实现共 177 行代码与配置（不含 README）。
+自动关闭定时器由脚本动态生成于 `/run/systemd/system/proxy-temp-off.timer`，无需手动安装。
 
 ## 环境要求
 
@@ -111,9 +111,11 @@ sudo nano /etc/sing-box/proxy-temp.json
 | `version` | SOCKS 协议版本，默认 `5` |
 | `route_exclude_address` | 需要保持直连的网段，包括上游代理和 SSH 管理网络 |
 | `route.rules` | 与实际直连网段对应的路由规则 |
-| TUN `address` | 不与 Docker、VPN、物理网卡等现有网络重叠的地址 |
+| TUN `address` | 不与 Docker、VPN、物理网卡等现有网络重叠的地址；默认 `198.18.0.1/30` 属于基准测试保留段，可避开 Docker 默认占用的 172.17–172.31 |
 
 确认上游代理及管理网段存在可用的物理网络路由，不要直接照搬示例网段。
+
+`route_exclude_address` 与 `route.rules` 中的 `ip_cidr` 需要保持一致：前者决定哪些流量不进入 TUN，后者保证已进入 TUN 的匹配流量仍然直连。只改一处会让部分流量悄悄走代理。
 
 ### 5. 验证并加载服务
 
@@ -140,6 +142,8 @@ sudo systemctl daemon-reload
 时间单位为分钟，取值范围为 1–1440。
 
 再次执行 `proxyctl on` 会停止并重新启动代理服务，同时重设定时器，可能中断现有网络连接。
+
+`on` 执行前会校验当前 SSH 客户端地址（`SSH_CLIENT`）是否被配置中的直连网段覆盖。未覆盖时直接拒绝启动并提示需要补充的网段，避免把当前管理会话切断。
 
 ### 使用示例
 
